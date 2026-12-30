@@ -81,7 +81,13 @@ def serving_info():
     """Honest summary for /api/health and model endpoints."""
     info = {}
     for kind in ("price", "arrivals"):
-        model, metadata = load_artifact(kind)
+        # Metadata only: do NOT load the model here. /api/health is hit by
+        # Render health checks; loading both RandomForests (and sklearn)
+        # pushed the 512MB free instance over its memory limit (OOM deploy
+        # failure 2026-12-30). Models load lazily on first forecast.
+        metadata = load_metadata(kind)
+        model_path, _ = artifact_paths(kind)
+        model = object() if model_path.exists() else None
         if metadata:
             info[kind] = {
                 "model_version": metadata.get("model_version"),
