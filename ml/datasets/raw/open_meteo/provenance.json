@@ -1,0 +1,36 @@
+{
+  "source": "OPEN_METEO",
+  "provider": "Open-Meteo Historical Weather API (ERA5 reanalysis)",
+  "endpoint": "https://archive-api.open-meteo.com/v1/archive",
+  "daily_variables": [
+    "temperature_2m_max",
+    "temperature_2m_min",
+    "temperature_2m_mean",
+    "precipitation_sum",
+    "relative_humidity_2m_mean"
+  ],
+  "timezone": "Asia/Kolkata",
+  "licence": "CC BY 4.0",
+  "attribution": "Weather data by Open-Meteo.com (CC BY 4.0)",
+  "fetched_on": "2026-12-30",
+  "requested_range": [
+    "2025-01-01",
+    "2026-12-27"
+  ],
+  "districts": [
+    "Hyderabad",
+    "Vikarabad",
+    "Mahabubnagar",
+    "Warangal",
+    "Karimnagar",
+    "Nalgonda",
+    "Anantapur",
+    "Kurnool",
+    "Chittoor",
+    "Guntur",
+    "Krishna",
+    "YSR Kadapa"
+  ],
+  "rows": 8712,
+  "note": "Real reanalysis weather at approximate district HQ coordinates. Not IMD station observations."
+}

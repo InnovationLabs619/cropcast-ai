@@ -1,0 +1,184 @@
+{
+    "datasets": [
+        {
+            "access": "Free API, no key (non-commercial); scripts/fetch_weather.py",
+            "date_range": [
+                "2025-01-01",
+                "2026-12-27"
+            ],
+            "endpoint": "https://archive-api.open-meteo.com/v1/archive",
+            "files": [
+                "ml/datasets/raw/open_meteo/",
+                "ml/datasets/processed/weather_open_meteo_daily.csv"
+            ],
+            "id": "weather_open_meteo",
+            "label_in_db_ui": "OPEN_METEO",
+            "licence": "CC BY 4.0 (attribution: Weather data by Open-Meteo.com)",
+            "limitations": "Reanalysis at approximate district HQ coordinates, not IMD station observations. Archive lags ~3-5 days. Commercial use of the free API needs an Open-Meteo subscription.",
+            "name": "Daily weather, 12 districts (temperature, rainfall, humidity)",
+            "rows": 8712,
+            "source": "Open-Meteo Historical Weather API (ERA5 reanalysis)",
+            "status": "integrated-real",
+            "used_for": "Training features (lagged rainfall/temperature/humidity); weather_records import path (source=OPEN_METEO)"
+        },
+        {
+            "access": "backend/app/services/seed.py",
+            "date_range": [
+                "2025-01-01",
+                "2026-12-30"
+            ],
+            "files": [
+                "database/seed_sample.sql"
+            ],
+            "id": "mandi_prices_sample",
+            "label_in_db_ui": "SAMPLE_DEMO",
+            "licence": "n/a (synthetic)",
+            "limitations": "NOT real prices. Model metrics on this data are not real-world accuracy.",
+            "name": "Tomato mandi modal/min/max prices, 12 markets",
+            "rows": 8760,
+            "source": "Deterministic synthetic seed (real mandi names, invented time series)",
+            "status": "sample-only",
+            "used_for": "Demo UI, forecast/risk pipeline, model training until real prices arrive"
+        },
+        {
+            "access": "backend/app/services/seed.py",
+            "date_range": [
+                "2025-01-01",
+                "2026-12-30"
+            ],
+            "files": [
+                "database/seed_sample.sql"
+            ],
+            "id": "mandi_arrivals_sample",
+            "label_in_db_ui": "SAMPLE_DEMO",
+            "licence": "n/a (synthetic)",
+            "limitations": "NOT real arrivals. No verified keyless bulk arrivals feed exists (see agmarknet_arrivals).",
+            "name": "Tomato mandi arrivals (tonnes/day), 12 markets",
+            "rows": 8760,
+            "source": "Deterministic synthetic seed with harvest-flush seasonality + glut ramps",
+            "status": "sample-only",
+            "used_for": "Glut-risk engine demo + arrivals model training"
+        },
+        {
+            "access": "Free API key required (verified 2026-12-30: keyless call returns HTTP 400 'Authorization field missing'). Register at https://www.data.gov.in/ -> My Account -> generate API key -> set DATA_GOV_IN_API_KEY -> scripts/fetch_mandi_prices.py",
+            "date_range": null,
+            "endpoint": "https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070",
+            "files": [
+                "backend/app/data_sources/data_gov_in.py",
+                "scripts/fetch_mandi_prices.py"
+            ],
+            "id": "mandi_prices_data_gov_in",
+            "label_in_db_ui": "DATA_GOV_IN_AGMARKNET",
+            "licence": "Government Open Data License - India (GODL-India)",
+            "limitations": "Prices only \u2014 this resource does not carry arrival quantities. Filter syntax to verify with a live key.",
+            "name": "Current daily mandi prices (AGMARKNET via data.gov.in)",
+            "rows": 0,
+            "source": "data.gov.in resource 9ef84268-d588-465a-a308-a864a43d0070",
+            "status": "needs-key",
+            "used_for": "Real price history once key is supplied; then delete SAMPLE_DEMO price rows and retrain"
+        },
+        {
+            "access": "Web reports only; no official documented bulk CSV/API endpoint verified 2026-12-30. Supported path: export/prepare CSV -> admin import (dataset_type=mandi_arrivals, source=AGMARKNET_CSV).",
+            "date_range": null,
+            "files": [
+                "backend/app/data_sources/agmarknet.py",
+                "ml/datasets/sample/mandi_arrivals_template.csv"
+            ],
+            "id": "agmarknet_arrivals",
+            "label_in_db_ui": "AGMARKNET_CSV",
+            "licence": "No clear bulk-reuse licence verified; attribute Directorate of Marketing & Inspection / AGMARKNET",
+            "limitations": "Do not scrape undocumented endpoints without checking terms.",
+            "name": "Mandi arrival quantities (AGMARKNET reports)",
+            "rows": 0,
+            "source": "agmarknet.gov.in daily reports (public viewing, no login)",
+            "status": "manual-csv",
+            "used_for": "Real arrivals for risk engine once CSVs are imported"
+        },
+        {
+            "access": "Free PDFs (state-level tomato area/production in DA&FW advance/final horticulture estimates via PIB; NHB downloads older). No clean official district-wise tomato CSV for TS+AP verified 2026-12-30. Path: extract -> CSV -> admin import (dataset_type=production_history, source=DES_CSV). UPAg (upag.gov.in) may hold district APY but reproduction terms need checking first.",
+            "date_range": [
+                "2019",
+                "2025"
+            ],
+            "files": [
+                "backend/app/data_sources/des.py",
+                "ml/datasets/sample/production_history_template.csv"
+            ],
+            "id": "production_history",
+            "label_in_db_ui": "DES_CSV (SAMPLE_DEMO until imported)",
+            "licence": "Government publications, attribute source; GODL applies to data.gov.in datasets, not automatically to DES/UPAg pages",
+            "limitations": "Current 84 rows are SAMPLE_DEMO. State-level real data is obtainable; district-level needs state horticulture publications or UPAg permission.",
+            "name": "Tomato area/production/yield history",
+            "rows": 84,
+            "source": "DES / DA&FW horticulture estimates; NHB statistics",
+            "status": "manual-csv",
+            "used_for": "Production baseline model"
+        },
+        {
+            "access": "API portal api.imd.gov.in requires account/API key and IMD terms agreement; station history needs registration/data-policy approval. Path today: CSV import (dataset_type=weather, source=IMD_CSV). Open-Meteo covers real weather meanwhile.",
+            "date_range": null,
+            "files": [
+                "backend/app/data_sources/imd.py"
+            ],
+            "id": "imd_weather",
+            "label_in_db_ui": "IMD_CSV",
+            "licence": "IMD data policy",
+            "limitations": "Not blocking: OPEN_METEO data is integrated.",
+            "name": "IMD station/gridded weather",
+            "rows": 0,
+            "source": "India Meteorological Department",
+            "status": "needs-key",
+            "used_for": "Future official weather source"
+        },
+        {
+            "access": "Public price viewing without registration; no documented public developer API verified 2026-12-30. CSV fallback: mandi_prices schema, source=ENAM_CSV.",
+            "date_range": null,
+            "files": [
+                "backend/app/data_sources/enam.py"
+            ],
+            "id": "enam_prices",
+            "label_in_db_ui": "ENAM_CSV",
+            "licence": "Unverified for bulk reuse",
+            "limitations": "Do not build ingestion on undocumented eNAM endpoints without permission.",
+            "name": "eNAM live price information",
+            "rows": 0,
+            "source": "enam.gov.in public dashboards",
+            "status": "manual-csv",
+            "used_for": "Cross-check source only"
+        },
+        {
+            "access": "Collected in-app; demo seed rows labelled via demo accounts",
+            "date_range": null,
+            "files": [
+                "backend/app/data_sources/farmer_registrations.py"
+            ],
+            "id": "farmer_registrations",
+            "label_in_db_ui": "self_reported",
+            "licence": "First-party, consent-based",
+            "limitations": "Coverage unknown/incomplete \u2014 never extrapolated to district totals. Seed registrations are demo data.",
+            "name": "Farmer sowing registrations (first-party)",
+            "rows": null,
+            "source": "CROPCAST farmer app registrations (self-reported)",
+            "status": "integrated-real",
+            "used_for": "Forward-looking supply signal in risk engine"
+        },
+        {
+            "access": "backend/knowledge_base/*.md, TF-IDF index via scripts/build_rag_index.py",
+            "date_range": null,
+            "files": [
+                "backend/knowledge_base/"
+            ],
+            "id": "knowledge_base",
+            "label_in_db_ui": "knowledge_base",
+            "licence": "Project content; scheme/agronomy specifics must be verified with official sources",
+            "limitations": "General guidance, not personalised advice; no invented scheme amounts/dates.",
+            "name": "RAG advisory knowledge base (curated markdown)",
+            "rows": null,
+            "source": "Curated general guidance compiled for CROPCAST AI (agronomy, glut actions, mandi system, schemes, post-harvest, methodology) + Telugu farmer guide",
+            "status": "integrated-real",
+            "used_for": "POST /api/rag/ask retrieval with citations"
+        }
+    ],
+    "generated": "2026-12-30",
+    "honesty_note": "status is one of integrated-real | sample-only | needs-key | manual-csv. Sample rows are always labelled SAMPLE_DEMO in DB/UI/API and are never presented as real."
+}
