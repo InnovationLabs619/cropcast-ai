@@ -1,0 +1,3 @@
+market,date,commodity,variety,min_price,max_price,modal_price,price_unit
+"Bowenpally Market, Hyderabad",2026-12-01,Tomato,Desi,1200,1800,1500,INR/quintal
+Madanapalle Market,2026-12-01,Tomato,Desi,700,1100,900,INR/quintal
