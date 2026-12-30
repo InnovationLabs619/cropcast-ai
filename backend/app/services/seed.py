@@ -40,12 +40,16 @@ def seasonal(d: date) -> float:
     return 1 + 0.55*math.exp(-((doy-70)/35)**2) + 0.45*math.exp(-((doy-305)/35)**2) - 0.25*math.exp(-((doy-190)/40)**2)
 
 def seed(db: Session, days: int = 730) -> dict:
-    if db.query(State).count():
+    # Already fully seeded (e.g. local SQLite or a previous Supabase run).
+    if db.query(Market).count():
         return {"already_seeded": True}
     rng = random.Random(42)
     districts = {}
     for state_name, code, ds in DISTRICTS:
-        st = State(name=state_name, code=code); db.add(st); db.flush()
+        # Reuse reference rows created by database/seed.sql in Supabase.
+        st = db.query(State).filter_by(name=state_name).first()
+        if st is None:
+            st = State(name=state_name, code=code); db.add(st); db.flush()
         for name, lat, lon in ds:
             d = District(state_id=st.id, name=name, latitude=lat, longitude=lon); db.add(d); db.flush()
             districts[name] = d

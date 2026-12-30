@@ -39,7 +39,9 @@ def startup():
     db = SessionLocal()
     try:
         result = seed(db)
-        if not result.get("already_seeded"):
+        # Also generate when data was seeded externally (e.g. Supabase SQL)
+        # but no active alerts exist yet.
+        if not result.get("already_seeded") or not db.query(RiskAlert).filter_by(status="active").count():
             generate_alerts(db)
     finally:
         db.close()
