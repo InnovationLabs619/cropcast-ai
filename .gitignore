@@ -7,3 +7,5 @@ __pycache__/
 *.db
 ml/saved_models/*.joblib
 .DS_Store
+.pytest_cache/
+*.tsbuildinfo

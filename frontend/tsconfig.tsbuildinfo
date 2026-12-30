@@ -1,1 +1,0 @@
-{"root":["./src/App.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/components/ui.tsx","./src/localization/strings.ts","./src/pages/Auth.tsx","./src/pages/admin/AdminApp.tsx","./src/pages/farmer/FarmerApp.tsx","./src/pages/officer/OfficerApp.tsx","./src/pages/public/Landing.tsx","./src/services/api.ts","./vite.config.ts"],"version":"5.9.3"}
