@@ -1,9 +1,11 @@
 """Forecast + explainable glut-risk engine.
 
-Backend serving model: seasonal-naive + recent-trend blend (labelled baseline,
-model_version 'baseline-seasonal-trend-v1'). RandomForest models are trained and
-evaluated offline in ml/ (see ml/evaluation/report.md); the serving layer keeps
-the transparent baseline until an RF model beats it on real data and is activated.
+Serving: if a trained artifact (price/arrivals, see services/training.py +
+model_store.py) is present and was selected on holdout MAE, forecasts are
+produced recursively by that model and labelled with its model_version and
+data mix (SAMPLE_DEMO targets + real OPEN_METEO weather features). Otherwise
+the transparent seasonal-trend baseline serves. Either way forecasts are
+decision support, never guaranteed prices.
 Risk engine is deterministic: Supply Index vs historical seasonal percentiles,
 HIGH only when elevated supply coincides with a falling price forecast."""
 import statistics
@@ -58,11 +60,78 @@ def forecast_series(series, horizon_days):
             "interval_type": "approx. 80% interval from recent residual spread",
             "data_points": len(values)}
 
+def _model_forecast(db, market, kind, series, horizon):
+    """Recursive multi-step forecast from the trained artifact, or None to
+    fall back to the baseline (no artifact / not selected / any error)."""
+    try:
+        from .model_store import load_artifact
+        from .training import feature_row
+        artifact_kind = "price" if kind == "prices" else "arrivals"
+        model, metadata = load_artifact(artifact_kind)
+        if model is None or not metadata or not metadata.get("selected_for_serving"):
+            return None
+        if len(series) < 60:
+            return None
+        train_market_id = (metadata.get("market_id_by_name") or {}).get(market.name, market.id)
+        seasonal = (metadata.get("seasonal_weather") or {}).get(market.district.name, {})
+        use_weather = "rain_lag1" in (metadata.get("features") or [])
+        values = [v for _d, v in series]
+        last = series[-1][0]
+        sigma = metadata.get("residual_std") or statistics.mean(values[-14:]) * 0.15
+        points = []
+        for h in range(1, horizon + 1):
+            target = last + timedelta(days=h)
+            weather_row = None
+            if use_weather:
+                # Future weather unknown: district seasonal averages by
+                # day-of-year (stored in artifact), labelled in source_note.
+                def seasonal_for(d):
+                    entry = seasonal.get(str(d.timetuple().tm_yday)) or [0.0, 28.0, 60.0]
+                    return entry  # [rain, temp, humidity]
+                rain_lag1 = seasonal_for(target - timedelta(days=1))[0]
+                rain_7d = sum(seasonal_for(target - timedelta(days=k))[0]
+                              for k in range(1, 8))
+                _rain, temp, humidity = seasonal_for(target - timedelta(days=1))
+                weather_row = [rain_lag1, rain_7d, temp, humidity]
+            row = feature_row(values, target, train_market_id, weather_row)
+            if row is None:
+                return None
+            predicted = max(float(model.predict([row])[0]), 0.0)
+            band = 1.28 * sigma * (1 + h / max(horizon, 1) * 0.5)
+            points.append({"date": str(target), "predicted": round(predicted, 1),
+                           "lower": round(max(predicted - band, 0), 1),
+                           "upper": round(predicted + band, 1)})
+            values.append(predicted)
+        recent_avg = statistics.mean([v for _d, v in series][-14:])
+        return {"points": points, "last_observed_date": str(last),
+                "last_value": series[-1][1], "recent_avg": round(recent_avg, 1),
+                "model_version": metadata.get("model_version"),
+                "algorithm": metadata.get("algorithm"),
+                "data_mix": metadata.get("data_mix"),
+                "interval_type": "approx. 80% interval from holdout residual spread",
+                "data_points": len(series)}
+    except Exception:
+        return None  # graceful fallback to baseline, never crash serving
+
+
 def market_forecast(db: Session, market_id: int, kind: str, horizon: int):
     if kind == "prices":
         series = _series(db, MandiPrice, market_id, "modal_price"); unit = "INR/quintal"
     else:
         series = _series(db, MandiArrival, market_id, "arrival_quantity"); unit = "tonnes/day"
+    market = db.query(Market).get(market_id)
+    fc = _model_forecast(db, market, kind, series, horizon) if market else None
+    if fc:
+        fc.update({"market_id": market_id, "kind": kind, "unit": unit,
+                   "horizon_days": horizon, "generated_at": str(date.today()),
+                   "data_label": "predicted_from_sample",
+                   "source_note": ("Model trained on SAMPLE_DEMO history + real "
+                                   "OPEN_METEO weather features; future weather "
+                                   "approximated by seasonal averages. Not a "
+                                   "guaranteed price.")})
+        fc["predicted_avg"] = round(statistics.mean(p["predicted"] for p in fc["points"]), 1)
+        fc["change_vs_recent_pct"] = round((fc["predicted_avg"] / fc["recent_avg"] - 1) * 100, 1) if fc["recent_avg"] else None
+        return fc
     fc = forecast_series(series, horizon)
     if not fc:
         return {"market_id": market_id, "kind": kind, "warning": "Insufficient historical data (<30 observations); no forecast produced.",

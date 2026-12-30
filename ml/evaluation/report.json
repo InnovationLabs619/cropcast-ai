@@ -1,18 +1,21 @@
 {
   "trained_at": "2026-12-30",
-  "data_label": "SAMPLE_DEMO",
-  "warning": "Metrics are on labelled synthetic sample data, NOT real-world accuracy.",
+  "data_label": "SAMPLE_DEMO targets + real OPEN_METEO weather",
+  "data_mix": "SAMPLE_DEMO mandi prices/arrivals/production (synthetic) + real OPEN_METEO weather features",
+  "weather_source": "OPEN_METEO processed CSV (real, CC BY 4.0)",
+  "weather_rows_available": 8712,
+  "warning": "Metrics are on labelled synthetic sample targets (weather features are real Open-Meteo data), NOT real-world accuracy.",
   "results": [
     {
       "model": "production",
       "status": "trained",
       "metrics": {
         "random_forest": {
-          "MAE": 15224.39,
-          "RMSE": 18339.74,
-          "R2": 0.769,
-          "WAPE_pct": 15.77,
-          "MAPE_pct": 17.58
+          "MAE": 15273.57,
+          "RMSE": 18292.51,
+          "R2": 0.77,
+          "WAPE_pct": 15.82,
+          "MAPE_pct": 17.68
         },
         "historical_yield_baseline": {
           "MAE": 11445.58,
@@ -22,51 +25,121 @@
           "MAPE_pct": 12.85
         },
         "test_observations": 24
-      }
+      },
+      "selected_model": "historical_yield_baseline",
+      "note": "Baseline serves production until real DES data arrives."
     },
     {
       "model": "arrivals",
       "status": "trained",
       "metrics": {
-        "random_forest": {
-          "MAE": 53.3,
-          "RMSE": 84.07,
-          "R2": 0.832,
-          "WAPE_pct": 13.1,
-          "MAPE_pct": 12.59
-        },
         "seasonal_naive_baseline": {
-          "MAE": 82.19,
-          "RMSE": 114.25,
+          "MAE": 81.65,
+          "RMSE": 112.48,
           "R2": 0.689,
-          "WAPE_pct": 20.2,
+          "WAPE_pct": 20.15,
           "MAPE_pct": 19.94
         },
-        "test_observations": 1692
+        "test_observations": 1680,
+        "train_observations": 6720,
+        "random_forest": {
+          "MAE": 52.84,
+          "RMSE": 81.22,
+          "R2": 0.838,
+          "WAPE_pct": 13.04,
+          "MAPE_pct": 12.67
+        },
+        "hist_gradient_boosting": {
+          "MAE": 53.38,
+          "RMSE": 85.38,
+          "R2": 0.821,
+          "WAPE_pct": 13.17,
+          "MAPE_pct": 12.67
+        }
       },
-      "test_period": "2026-08-12 to 2026-12-30"
+      "selected_model": "random_forest",
+      "selected_for_serving": true,
+      "model_version": "arrivals-random_forest-v2-sample",
+      "features": [
+        "lag1",
+        "lag7",
+        "lag14",
+        "lag28",
+        "roll7",
+        "roll28",
+        "sin_doy",
+        "cos_doy",
+        "weekday",
+        "market_id",
+        "rain_lag1",
+        "rain_sum_7d_lag",
+        "temp_avg_lag1",
+        "humidity_lag1"
+      ],
+      "data_mix": "SAMPLE_DEMO mandi prices/arrivals/production (synthetic) + real OPEN_METEO weather features",
+      "test_period": "2026-08-11 to 2026-12-28 (chronological holdout)",
+      "artifact_files": [
+        "/home/hatch/workspace/cropcast-ai/backend/app/artifacts/arrivals_model.joblib",
+        "/home/hatch/workspace/cropcast-ai/backend/app/artifacts/arrivals_model.json",
+        "/home/hatch/workspace/cropcast-ai/ml/saved_models/arrivals_model.joblib",
+        "/home/hatch/workspace/cropcast-ai/ml/saved_models/arrivals_model.json"
+      ]
     },
     {
       "model": "price",
       "status": "trained",
       "metrics": {
-        "random_forest": {
-          "MAE": 93.73,
-          "RMSE": 115.85,
-          "R2": 0.754,
-          "WAPE_pct": 7.6,
-          "MAPE_pct": 8.42
-        },
         "seasonal_naive_baseline": {
-          "MAE": 172.03,
-          "RMSE": 209.96,
-          "R2": 0.191,
-          "WAPE_pct": 13.95,
-          "MAPE_pct": 14.88
+          "MAE": 171.52,
+          "RMSE": 209.26,
+          "R2": 0.184,
+          "WAPE_pct": 13.89,
+          "MAPE_pct": 14.74
         },
-        "test_observations": 1692
+        "test_observations": 1680,
+        "train_observations": 6720,
+        "random_forest": {
+          "MAE": 90.59,
+          "RMSE": 109.37,
+          "R2": 0.777,
+          "WAPE_pct": 7.33,
+          "MAPE_pct": 7.87
+        },
+        "hist_gradient_boosting": {
+          "MAE": 92.29,
+          "RMSE": 113.59,
+          "R2": 0.76,
+          "WAPE_pct": 7.47,
+          "MAPE_pct": 8.2
+        }
       },
-      "test_period": "2026-08-12 to 2026-12-30"
+      "selected_model": "random_forest",
+      "selected_for_serving": true,
+      "model_version": "price-random_forest-v2-sample",
+      "features": [
+        "lag1",
+        "lag7",
+        "lag14",
+        "lag28",
+        "roll7",
+        "roll28",
+        "sin_doy",
+        "cos_doy",
+        "weekday",
+        "market_id",
+        "rain_lag1",
+        "rain_sum_7d_lag",
+        "temp_avg_lag1",
+        "humidity_lag1"
+      ],
+      "data_mix": "SAMPLE_DEMO mandi prices/arrivals/production (synthetic) + real OPEN_METEO weather features",
+      "test_period": "2026-08-11 to 2026-12-28 (chronological holdout)",
+      "artifact_files": [
+        "/home/hatch/workspace/cropcast-ai/backend/app/artifacts/price_model.joblib",
+        "/home/hatch/workspace/cropcast-ai/backend/app/artifacts/price_model.json",
+        "/home/hatch/workspace/cropcast-ai/ml/saved_models/price_model.joblib",
+        "/home/hatch/workspace/cropcast-ai/ml/saved_models/price_model.json"
+      ]
     },
     {
       "model": "glut_risk",
