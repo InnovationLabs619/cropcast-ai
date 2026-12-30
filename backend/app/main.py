@@ -114,8 +114,46 @@ def crop_out(c: CropRegistration):
 # ---------- public / auth ----------
 @app.get("/api/health")
 def health(db: Session = Depends(get_db)):
+    from .services.model_store import serving_info
+    weather_sources = {s: c for s, c in db.query(
+        WeatherRecord.source, func.count(WeatherRecord.id))
+        .group_by(WeatherRecord.source).all()}
     return {"status": "ok", "service": "cropcast-ai", "data_label": "SAMPLE_DEMO",
-            "markets": db.query(Market).count(), "price_rows": db.query(MandiPrice).count()}
+            "data_mix": "SAMPLE_DEMO mandi prices/arrivals + real OPEN_METEO weather features",
+            "markets": db.query(Market).count(),
+            "price_rows": db.query(MandiPrice).count(),
+            "weather_rows_by_source": weather_sources,
+            "models": serving_info(),
+            "rag": {"endpoint": "/api/rag/ask", "docs": "/api/rag/docs",
+                    "llm_configured": bool(os.getenv("OPENAI_API_KEY")
+                                           or os.getenv("GEMINI_API_KEY"))}}
+
+@app.get("/api/datasets")
+def datasets():
+    """Dataset registry: real vs sample vs needs-key, honestly labelled."""
+    from pathlib import Path as _Path
+    registry_path = (_Path(__file__).resolve().parents[2] / "ml" / "datasets"
+                     / "registry.json")
+    try:
+        return json.loads(registry_path.read_text())
+    except (OSError, json.JSONDecodeError):
+        return {"datasets": [], "note": "Registry file not present in this "
+                "deployment (ml/ is outside the backend root); see "
+                "docs/dataset-documentation.md in the repo."}
+
+class RagAskIn(BaseModel):
+    question: str = Field(min_length=3, max_length=1000)
+    language: str = "en"
+
+@app.post("/api/rag/ask")
+def rag_ask(body: RagAskIn):
+    from .services.rag import ask
+    return ask(body.question, language=body.language)
+
+@app.get("/api/rag/docs")
+def rag_docs():
+    from .services.rag import list_docs
+    return list_docs()
 
 @app.get("/api/reference")
 def reference(db: Session = Depends(get_db)):
@@ -519,6 +557,25 @@ def regenerate_alerts(user: User = Depends(require_role("admin")), db: Session =
     created = generate_alerts(db)
     audit(db, user.id, "regenerate_alerts", f"{len(created)} elevated districts")
     return {"elevated_districts": len(created), "alerts": alerts(db)}
+
+@app.post("/api/admin/weather/refresh")
+def refresh_weather(days: int = Query(60, le=800),
+                    user: User = Depends(require_role("admin")),
+                    db: Session = Depends(get_db)):
+    """Fetch REAL Open-Meteo daily weather (free, no key, CC BY 4.0) into
+    weather_records labelled source='OPEN_METEO'. Never touches SAMPLE_DEMO."""
+    from .data_sources.open_meteo import (ATTRIBUTION, default_range,
+                                          fetch_all_districts,
+                                          import_weather_rows)
+    start, end = default_range(days)
+    try:
+        rows, _raw, provenance = fetch_all_districts(start, end)
+    except Exception as e:
+        raise HTTPException(502, f"Open-Meteo fetch failed: {e}")
+    result = import_weather_rows(db, rows)
+    audit(db, user.id, "weather_refresh_open_meteo", json.dumps(result))
+    return {**result, "range": [str(start), str(end)],
+            "attribution": ATTRIBUTION, "provenance": provenance}
 
 @app.get("/api/admin/audit-logs")
 def audit_logs(user: User = Depends(require_role("admin")), db: Session = Depends(get_db)):

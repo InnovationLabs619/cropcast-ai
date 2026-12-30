@@ -45,7 +45,7 @@ export default function App() {
             <p className="text-muted mt-2">An admin must approve your officer account before district analytics unlock.
               Demo: login as admin and approve it under Users & Officers.</p></div>
         ) : user.role === 'farmer' ? <FarmerApp user={user} lang={lang} />
-          : user.role === 'officer' ? <OfficerApp /> : <AdminApp />}
+          : user.role === 'officer' ? <OfficerApp lang={lang} /> : <AdminApp />}
       </main>
       <footer className="text-center text-xs text-muted py-6">CROPCAST AI · Sample/demo data labelled throughout · Forecasts are decision support, not guarantees</footer>
     </div>

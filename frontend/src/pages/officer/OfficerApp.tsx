@@ -4,10 +4,12 @@ import { Download, Printer } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, LineChart, Line, Legend } from 'recharts'
 import { api, downloadCsv } from '../../services/api'
 import { SampleBadge, RiskBadge, Stat, Loading, ErrorBox, inr } from '../../components/ui'
+import AskCropcast from '../../components/AskCropcast'
+import type { Lang } from '../../localization/strings'
 
 const riskColor = (l: string) => l === 'HIGH' ? '#dc2626' : l === 'MODERATE' ? '#f59e0b' : '#16a34a'
 
-export default function OfficerApp() {
+export default function OfficerApp({ lang = 'en' }: { lang?: Lang }) {
   const [tab, setTab] = useState('overview')
   const [ov, setOv] = useState<any>(null); const [districts, setDistricts] = useState<any[]>([])
   const [calendar, setCalendar] = useState<any[]>([]); const [compare, setCompare] = useState<any[]>([])
@@ -22,7 +24,7 @@ export default function OfficerApp() {
   }, [])
   if (err) return <ErrorBox msg={err} />
   if (!ov) return <Loading />
-  const tabs = [['overview', 'Overview & Map'], ['districts', 'District Analysis'], ['calendar', 'Harvest Calendar'], ['compare', 'Market Comparison'], ['reports', 'Reports']]
+  const tabs = [['overview', 'Overview & Map'], ['districts', 'District Analysis'], ['calendar', 'Harvest Calendar'], ['compare', 'Market Comparison'], ['reports', 'Reports'], ['ask', 'Ask CROPCAST']]
   return (
     <div>
       <div className="flex items-center gap-3 flex-wrap mb-5">
@@ -132,6 +134,7 @@ export default function OfficerApp() {
             <span>Printable dashboard report <span className="text-muted text-sm">(browser print → PDF)</span></span>
             <button className="btn-ghost !py-2" onClick={() => window.print()}><Printer size={16} /> Print / PDF</button></div>
         </div>)}
+      {tab === 'ask' && <AskCropcast lang={lang} />}
     </div>
   )
 }

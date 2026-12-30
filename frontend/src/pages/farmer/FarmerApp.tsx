@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Home, Tractor, Store, TrendingUp, Bell, Plus, Pencil, Trash2, CloudRain, CalendarDays } from 'lucide-react'
+import { Home, Tractor, Store, TrendingUp, Bell, Plus, Pencil, Trash2, CloudRain, CalendarDays, MessageCircleQuestion } from 'lucide-react'
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend, Area, ComposedChart } from 'recharts'
 import { api, type User } from '../../services/api'
 import { strings, type Lang } from '../../localization/strings'
 import { SampleBadge, RiskBadge, Loading, ErrorBox, Empty, inr } from '../../components/ui'
+import AskCropcast from '../../components/AskCropcast'
 
 export default function FarmerApp({ user, lang }: { user: User; lang: Lang }) {
   const t = strings[lang]
@@ -16,7 +17,8 @@ export default function FarmerApp({ user, lang }: { user: User; lang: Lang }) {
   if (err) return <ErrorBox msg={err} />
   if (!dash) return <Loading />
   const tabs = [['home', t.home, Home], ['farms', t.myFarms, Tractor], ['markets', t.markets, Store],
-                ['forecast', t.forecast, TrendingUp], ['alerts', t.alerts, Bell]] as const
+                ['forecast', t.forecast, TrendingUp], ['alerts', t.alerts, Bell],
+                ['ask', lang === 'te' ? 'CROPCAST ని అడగండి' : 'Ask CROPCAST', MessageCircleQuestion]] as const
   return (
     <div>
       <div className="flex items-center gap-3 flex-wrap mb-5">
@@ -33,6 +35,7 @@ export default function FarmerApp({ user, lang }: { user: User; lang: Lang }) {
       {tab === 'markets' && <MarketsTab t={t} refData={ref} />}
       {tab === 'forecast' && <ForecastTab t={t} refData={ref} />}
       {tab === 'alerts' && <AlertsTab dash={dash} t={t} lang={lang} />}
+      {tab === 'ask' && <AskCropcast lang={lang} />}
     </div>
   )
 }
